@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Mood Mirror Liquid</title>
+
+<style>
+
+/* base */
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:-apple-system,BlinkMacSystemFont,sans-serif;
+}
+
+body{
+height:100vh;
+display:flex;
+justify-content:center;
+align-items:center;
+background:#e6e7eb;
+color:#333;
+overflow:hidden;
+}
+
+/* light reflection */
+.light{
+position:absolute;
+width:300px;
+height:300px;
+border-radius:50%;
+background:rgba(255,255,255,0.4);
+filter:blur(80px);
+pointer-events:none;
+transition:0.1s;
+}
+
+/* container */
+.container{
+position:relative;
+width:360px;
+padding:25px;
+border-radius:30px;
+background:#e6e7eb;
+box-shadow:
+8px 8px 20px #c5c6ca,
+-8px -8px 20px #ffffff;
+}
+
+/* title */
+h2{
+text-align:center;
+margin-bottom:15px;
+font-weight:500;
+}
+
+/* moods */
+.moods{
+display:flex;
+justify-content:space-between;
+margin:20px 0;
+padding:15px;
+border-radius:25px;
+box-shadow:
+inset 4px 4px 10px #c5c6ca,
+inset -4px -4px 10px #ffffff;
+}
+
+.moodBtn{
+display:flex;
+flex-direction:column;
+align-items:center;
+justify-content:center;
+width:65px;
+height:65px;
+border-radius:20px;
+cursor:pointer;
+font-size:24px;
+transition:0.2s;
+box-shadow:
+4px 4px 10px #c5c6ca,
+-4px -4px 10px #ffffff;
+}
+
+.moodBtn span{
+font-size:11px;
+margin-top:5px;
+opacity:0.6;
+}
+
+.moodBtn:active{
+box-shadow:
+inset 4px 4px 10px #c5c6ca,
+inset -4px -4px 10px #ffffff;
+transform:scale(0.92);
+}
+
+/* result */
+#result{
+margin-top:15px;
+padding:15px;
+border-radius:25px;
+text-align:center;
+min-height:50px;
+box-shadow:
+inset 4px 4px 10px #c5c6ca,
+inset -4px -4px 10px #ffffff;
+}
+
+/* textarea */
+textarea{
+width:100%;
+margin-top:15px;
+padding:12px;
+border-radius:20px;
+border:none;
+resize:none;
+outline:none;
+background:#e6e7eb;
+box-shadow:
+inset 4px 4px 10px #c5c6ca,
+inset -4px -4px 10px #ffffff;
+}
+
+/* history */
+#history{
+margin-top:15px;
+font-size:12px;
+line-height:1.6;
+}
+
+/* popup */
+.popup{
+position:fixed;
+bottom:20px;
+right:20px;
+width:250px;
+padding:15px;
+border-radius:20px;
+background:#e6e7eb;
+text-align:center;
+box-shadow:
+8px 8px 20px #c5c6ca,
+-8px -8px 20px #ffffff;
+}
+
+.popup button{
+margin:8px;
+padding:6px 14px;
+border:none;
+border-radius:12px;
+cursor:pointer;
+background:#e6e7eb;
+box-shadow:
+4px 4px 10px #c5c6ca,
+-4px -4px 10px #ffffff;
+}
+
+.popup button:active{
+box-shadow:
+inset 4px 4px 10px #c5c6ca,
+inset -4px -4px 10px #ffffff;
+}
+
+.hidden{display:none;}
+
+</style>
+</head>
+
+<body>
+
+<div class="light" id="light"></div>
+
+<div class="container">
+
+<h2>How are you feeling?</h2>
+
+<div class="moods">
+<div class="moodBtn" onclick="setMood('happy')">😄<span>Happy</span></div>
+<div class="moodBtn" onclick="setMood('sad')">😔<span>Sad</span></div>
+<div class="moodBtn" onclick="setMood('angry')">😡<span>Angry</span></div>
+<div class="moodBtn" onclick="setMood('calm')">😌<span>Calm</span></div>
+</div>
+
+<div id="result"></div>
+
+<textarea id="note" rows="3" placeholder="Write your note..."></textarea>
+
+<div id="history"></div>
+
+</div>
+
+<div id="popup" class="popup hidden">
+<p>Want a suggestion? 🤔</p>
+<button onclick="showSuggestion()">Yes</button>
+<button onclick="closePopup()">No</button>
+</div>
+
+<script>
+
+/* light follow mouse */
+document.addEventListener("mousemove",(e)=>{
+let light=document.getElementById("light");
+light.style.left=(e.clientX-150)+"px";
+light.style.top=(e.clientY-150)+"px";
+});
+
+/* data */
+const quotes={happy:["You're glowing ✨","Stay golden 🌟"],sad:["It's okay 💙","Take it slow 🌧️"],angry:["Breathe 😤","Control it 🔥"],calm:["Peace 🌿","Relax 😌"]};
+
+const suggestions={happy:["Go out 🎉","Play music 🎧"],sad:["Rest 😴","Talk 💬"],angry:["Walk 🚶","Breathe 🌬️"],calm:["Meditate 🧘","Relax 😌"]};
+
+let currentMood="";
+let lastQuote="";
+
+/* random */
+function getRandomQuote(mood){
+let arr=quotes[mood];
+let q;
+do{
+q=arr[Math.floor(Math.random()*arr.length)];
+}while(q===lastQuote);
+lastQuote=q;
+return q;
+}
+
+/* typing */
+function typeText(text){
+let el=document.getElementById("result");
+el.innerHTML="";
+let i=0;
+function t(){
+if(i<text.length){
+el.innerHTML+=text.charAt(i);
+i++;
+setTimeout(t,20);
+}}
+t();
+}
+
+/* save */
+function saveDaily(){
+let note=document.getElementById("note").value;
+let today=new Date().toLocaleDateString();
+let data=JSON.parse(localStorage.getItem("daily"))||{};
+data[today]={mood:currentMood,note:note};
+localStorage.setItem("daily",JSON.stringify(data));
+showHistory();
+}
+
+function showHistory(){
+let data=JSON.parse(localStorage.getItem("daily"))||{};
+let txt="";
+for(let d in data){
+txt+=`${d}: ${data[d].mood} - ${data[d].note}<br>`;
+}
+document.getElementById("history").innerHTML=txt;
+}
+
+/* mood */
+function setMood(mood){
+currentMood=mood;
+typeText(getRandomQuote(mood));
+
+setTimeout(()=>{
+document.getElementById("popup").classList.remove("hidden");
+},1000);
+}
+
+/* popup */
+function closePopup(){
+document.getElementById("popup").classList.add("hidden");
+}
+
+function showSuggestion(){
+let arr=suggestions[currentMood];
+let s=arr[Math.floor(Math.random()*arr.length)];
+typeText("👉 "+s);
+closePopup();
+}
+
+document.getElementById("note").addEventListener("input",saveDaily);
+
+window.onload=()=>{showHistory();};
+
+</script>
+
+</body>
+</html>
